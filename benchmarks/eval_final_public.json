@@ -1,0 +1,248 @@
+{
+  "val_hands": 342697,
+  "val_steps": 17270320,
+  "val_loss": {
+    "total": 3.113797,
+    "shanten": 0.884771,
+    "tenpai": 0.150756,
+    "furiten": 0.134519,
+    "shape": 0.354197,
+    "hand_waits": 0.16076,
+    "ron_waits": 0.234442,
+    "han": 0.993598,
+    "yaku": 0.157296,
+    "hand_hold": 0.519345
+  },
+  "head1_shanten": {
+    "acc": 0.5897,
+    "macro_f1": 0.5963,
+    "per_class_f1": {
+      "sh0": 0.619,
+      "sh1": 0.5745,
+      "sh2": 0.497,
+      "sh3+": 0.6948
+    }
+  },
+  "head2_tenpai": {
+    "all_non_riichi": {
+      "n": 48402904,
+      "pos_rate": 0.087649,
+      "logloss": 0.150808,
+      "brier": 0.044006,
+      "ece": 0.004164,
+      "roc_auc": 0.942369,
+      "pr_auc": 0.695192
+    },
+    "by_meld": {
+      "meld0": {
+        "n": 38486966,
+        "pos_rate": 0.026232,
+        "logloss": 0.085299,
+        "brier": 0.021547,
+        "ece": 0.001308,
+        "roc_auc": 0.900291,
+        "pr_auc": 0.289187
+      },
+      "meld1": {
+        "n": 6863952,
+        "pos_rate": 0.233652,
+        "logloss": 0.376878,
+        "brier": 0.120616,
+        "ece": 0.014815,
+        "roc_auc": 0.858132,
+        "pr_auc": 0.669878
+      },
+      "meld2": {
+        "n": 2590701,
+        "pos_rate": 0.488631,
+        "logloss": 0.497191,
+        "brier": 0.165665,
+        "ece": 0.017708,
+        "roc_auc": 0.836046,
+        "pr_auc": 0.825693
+      },
+      "meld3+": {
+        "n": 461285,
+        "pos_rate": 0.787309,
+        "logloss": 0.307205,
+        "brier": 0.094613,
+        "ece": 0.011376,
+        "roc_auc": 0.899644,
+        "pr_auc": 0.967484
+      }
+    }
+  },
+  "head3_furiten": {
+    "n": 7650498,
+    "pos_rate": 0.03775,
+    "logloss": 0.134287,
+    "brier": 0.03377,
+    "ece": 0.006514,
+    "roc_auc": 0.821657,
+    "pr_auc": 0.169136
+  },
+  "head4_shape": {
+    "macro_roc_auc": 0.7089,
+    "macro_pr_auc": 0.3173,
+    "macro_f1_05": 0.1563,
+    "macro_best_f1": 0.3646,
+    "per_shape": {
+      "ryanmen": {
+        "roc_auc": 0.66814,
+        "pr_auc": 0.628865,
+        "f1_05": 0.6172,
+        "best_f1": 0.6682
+      },
+      "kanchan": {
+        "roc_auc": 0.638717,
+        "pr_auc": 0.39115,
+        "f1_05": 0.056,
+        "best_f1": 0.4688
+      },
+      "penchan": {
+        "roc_auc": 0.697487,
+        "pr_auc": 0.147702,
+        "f1_05": 0.0003,
+        "best_f1": 0.2103
+      },
+      "shanpon": {
+        "roc_auc": 0.687418,
+        "pr_auc": 0.345741,
+        "f1_05": 0.1578,
+        "best_f1": 0.3631
+      },
+      "tanki": {
+        "roc_auc": 0.689275,
+        "pr_auc": 0.263341,
+        "f1_05": 0.0574,
+        "best_f1": 0.3029
+      },
+      "chiitoi": {
+        "roc_auc": 0.911218,
+        "pr_auc": 0.348013,
+        "f1_05": 0.2051,
+        "best_f1": 0.3817
+      },
+      "multi_3plus": {
+        "roc_auc": 0.67016,
+        "pr_auc": 0.096484,
+        "f1_05": 0.0,
+        "best_f1": 0.1572
+      }
+    }
+  },
+  "head5_hand_waits": {
+    "n": 260116932,
+    "pos_rate": 0.050227,
+    "logloss": 0.160679,
+    "brier": 0.04389,
+    "ece": 0.000552,
+    "roc_auc": 0.829663,
+    "pr_auc": 0.180634
+  },
+  "head6_ron_waits": {
+    "n": 157503108,
+    "pos_rate": 0.074225,
+    "logloss": 0.234374,
+    "brier": 0.06462,
+    "ece": 0.000971,
+    "roc_auc": 0.749133,
+    "pr_auc": 0.185837
+  },
+  "head6_table_danger": {
+    "n": 587190880,
+    "pos_rate": 0.019518,
+    "logloss": 0.064307,
+    "brier": 0.016873,
+    "ece": 0.000562,
+    "roc_auc": 0.930771,
+    "pr_auc": 0.205877
+  },
+  "head7_han": {
+    "acc": 0.5334,
+    "macro_f1": 0.4028,
+    "per_tier_f1": {
+      "1-2han": 0.6805,
+      "3han": 0.2882,
+      "4-5han": 0.402,
+      "6+han": 0.2404
+    }
+  },
+  "head8_yaku": {
+    "macro_roc_auc": 0.9034,
+    "macro_pr_auc": 0.5714,
+    "macro_best_f1": 0.5614,
+    "per_yaku": {
+      "riichi": {
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "best_f1": 1.0
+      },
+      "tanyao": {
+        "roc_auc": 0.905716,
+        "pr_auc": 0.786909,
+        "best_f1": 0.6912
+      },
+      "pinfu": {
+        "roc_auc": 0.838431,
+        "pr_auc": 0.457919,
+        "best_f1": 0.5174
+      },
+      "yakuhai": {
+        "roc_auc": 0.96,
+        "pr_auc": 0.94356,
+        "best_f1": 0.8669
+      },
+      "honitsu": {
+        "roc_auc": 0.977833,
+        "pr_auc": 0.773727,
+        "best_f1": 0.708
+      },
+      "chinitsu": {
+        "roc_auc": 0.986919,
+        "pr_auc": 0.629042,
+        "best_f1": 0.5965
+      },
+      "toitoi": {
+        "roc_auc": 0.960646,
+        "pr_auc": 0.517982,
+        "best_f1": 0.5021
+      },
+      "chiitoi": {
+        "roc_auc": 0.917102,
+        "pr_auc": 0.373834,
+        "best_f1": 0.4028
+      },
+      "sanshoku_ittsu": {
+        "roc_auc": 0.762101,
+        "pr_auc": 0.283435,
+        "best_f1": 0.298
+      },
+      "chanta_honrou": {
+        "roc_auc": 0.952354,
+        "pr_auc": 0.422855,
+        "best_f1": 0.433
+      },
+      "ipeikou_sanankou": {
+        "roc_auc": 0.804548,
+        "pr_auc": 0.191568,
+        "best_f1": 0.2655
+      },
+      "mangan_plus": {
+        "roc_auc": 0.7749,
+        "pr_auc": 0.476204,
+        "best_f1": 0.4553
+      }
+    }
+  },
+  "head9_hand_hold": {
+    "n": 1699390860,
+    "pos_rate": 0.300688,
+    "logloss": 0.519348,
+    "brier": 0.176786,
+    "ece": 0.000998,
+    "roc_auc": 0.748596,
+    "pr_auc": 0.526416
+  },
+  "eval_sec": 606.9
+}

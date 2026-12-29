@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Rust build artifacts
+rust_builder/target/
+
+# Large model weights & datasets (publish via GitHub Releases, not Git history)
+release_assets/
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.bin
+*.idx
+*.tar
+*.tar.gz
+*.zst
+/data/
+/ckpts*/
+/logs/
+/smoke/
+
+# Keep Rust static lookup tables in rust_builder/src/data/
+!rust_builder/src/data/
+!rust_builder/src/data/*.bin.gz
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.tmp
