@@ -1,68 +1,70 @@
 # Model Card: TileReaderNetV2 (`v2.0.0`)
 
-## 基本信息
+**English** | [日本語](MODEL_CARD.ja.md) | [简体中文](MODEL_CARD.zh-CN.md)
 
-- 架构：`TileReaderNetV2`
-- 总参数量：`27,062,819`（`other = 0`）
-  - 时序主干（`EventStreamEmbedding` + 10 层 `CausalTransformerBlock`）：`17.77M`
-  - 空间解码（`ModernSuitStem` + `ModernSuitResBlock` ×2 + FiLM + `TileSelfAttnBlock`）：`2.97M`
-  - 对手 Query（16 维个体特征投影 + 2 层 `TileCrossQueryBlock`）：`4.95M`
-  - 输出头（6 组分类头 + 3 组 34 牌双线性打分头）：`1.38M`
-- 最大输入事件长度：`192`（全量数据实际最大长度为 `165`）
-- 许可证：MIT
+## Model Overview
 
-## 数据集划分
+- Architecture: `TileReaderNetV2`
+- Total parameters: `27,062,819` (`other = 0`)
+  - Temporal causal backbone (`EventStreamEmbedding` + 10 `CausalTransformerBlock` layers): `17.77M`
+  - 34-tile spatial decoder (`ModernSuitStem` + 2 `ModernSuitResBlock` layers + FiLM + `TileSelfAttnBlock`): `2.97M`
+  - Opponent query module (16-dim per-opponent projection + 2 `TileCrossQueryBlock` layers): `4.95M`
+  - Multi-head outputs (6 classification heads + 3 bilinear 34-tile heads): `1.38M`
+- Maximum input sequence length: `192` (maximum observed length across all 17.0M hands is `165`)
+- License: MIT
 
-数据源为天凤（Tenhou）凤凰卓四麻（东南战、有赤宝牌）2018–2026 年经过完整校验的对局记录。按完整半庄 `game_id` 切分，训练集与验证集无交集（`overlap = 0`）：
+## Dataset Partition
 
-- 训练集 (`train_full`)：`1,573,453` 局 / `16,665,069` 手（`18.79 GB`；其中 2023–2026 近四年手牌占 `7,117,716` 手，约 `42.7%`）
-- 验证集 (`val_full`)：`32,358` 局 / `342,697` 手（`372 MB`，共 `17,270,320` 个公开决策边界）
+All logs are drawn from screened four-player Tenhou Houou (hanchan, akadora enabled) matches played between 2018 and 2026. Partitioning is strictly disjoint at the `game_id` level (`overlap = 0`):
 
-## 训练配方
+- Training split (`train_full`): `1,573,453` games / `16,665,069` hands (`18.79 GB` as `TR2V0001` shards; `7,117,716` hands or `42.7%` are from 2023–2026).
+- Validation split (`val_full`): `32,358` games / `342,697` hands (`372 MB`, containing `17,270,320` supervised public action steps).
 
-分两段训练、一段全量验证：
+## Training Schedule
 
-1. Stage 1（2018–2026 全量双视角主训，2 Epochs）：
-   - 两个 epoch 按 `(base_seat + epoch - 1) % 4` 轮换观察视角，配合 `self_hand_dropout = 0.10`。
-   - 为缩短训练墙钟并提高中后巡有效梯度比例，每手抽样 `K = 8` 步并启用 `mid_late` 采样（前 4 巡未立直无副露步降权为 0.25，其余为 1.0，立直/副露阶段为 1.5）；局部 4,096 手窗口内按字节长度分桶组批，batch 间全局打散。
-   - `batch_size = 192`，`lr = 7.5e-4` 余弦退火至 `5%`，`bf16`，`AdamW(fused=True)` + `torch.compile`，硬件为单卡 RX 7800 XT (ROCm 7.2)。
-   - 验证子集 `val_loss.total` 从 Epoch 1 的 `3.1156` 降至 Epoch 2 的 `3.0885`。
+Training follows a three-stage schedule:
 
-2. Stage 2（2023–2026 现代退火，0.6 Epoch / `22,243 steps`）：
-   - 仅保留 `year >= 2023` 手牌，用较近年代的高段位副露与攻防习惯做低学习率退火（`lr = 1.2e-4 -> 6.0e-6`）。
-   - 强制切回 `K = 16` + `uniform` 全巡均匀采样，消除 Stage 1 采样权重可能带来的先验校准偏移。
-   - 25k 验证子集最终 `val_loss.total = 3.0870`。
+1. **Stage 1 — Full-Corpus Dual-View Training (2 Epochs)**:
+   - Deterministic perspective rotation across epochs via `(base_seat + epoch - 1) % 4` with `self_hand_dropout = 0.10`.
+   - `K = 8` supervised steps per hand using `mid_late` sampling (early turns `< 4` without riichi/melds weighted `0.25`, remaining non-active turns `1.0`, post-riichi/post-meld turns `1.5`), grouped within a `4,096`-hand local length-bucketing window with global batch shuffling.
+   - `batch_size = 192`, `lr = 7.5e-4` with cosine decay to `5%`, `bf16` mixed precision, `AdamW(fused=True)` + `torch.compile`, executed on an AMD RX 7800 XT (ROCm 7.2).
+   - Validation subset loss (`25,000` hands, `val_sup_steps = 0`) decreased from `3.1156` (Epoch 1) to `3.0885` (Epoch 2).
 
-3. Stage 3（全量双视角终评）：
-   - 关闭一切抽样（`val_sup_steps = 0`），在全部 `342,697` 手上分别以带手牌和纯公开视角评估。
+2. **Stage 2 — 2023–2026 Uniform Annealing (0.6 Epoch, `22,243` steps)**:
+   - Restricted to `year >= 2023` hands (`lr = 1.2e-4` decaying to `6.0e-6`, `seed = 2029`) to align with modern Houou meld and push/fold frequencies.
+   - Reverted strictly to `K = 16` with `uniform` step sampling to remove any turn-sampling bias and maintain well-calibrated probabilities (ECE).
+   - Validation subset loss improved further to `3.0870`.
 
-## 全量验证集细分指标（`342,697` 手）
+3. **Stage 3 — Unsubsampled Dual-View Evaluation**:
+   - Evaluated on all `342,697` validation hands (`val_sup_steps = 0`) under both egocentric and public-only configurations.
 
-原始输出见 [benchmarks/eval_final_ego.json](benchmarks/eval_final_ego.json) 与 [benchmarks/eval_final_public.json](benchmarks/eval_final_public.json)。
+## Full-Validation Metrics (`342,697` Hands)
 
-### 总览与分副露
+Raw evaluation outputs are archived in [benchmarks/eval_final_ego.json](benchmarks/eval_final_ego.json) and [benchmarks/eval_final_public.json](benchmarks/eval_final_public.json).
 
-| 指标 | 带自家手牌 | 纯公开观战 |
+### Overall and Meld-Stratified Breakdown
+
+| Metric | Egocentric | Public-Only |
 |---|---:|---:|
 | `val_loss.total` | `3.087032` | `3.113797` |
 | `head1_shanten` (`acc` / `macro_f1`) | `0.5909` / `0.5977` | `0.5897` / `0.5963` |
-| ↳ `sh0 / sh1 / sh2 / sh3+` F1 | `0.6215 / 0.5756 / 0.4975 / 0.6962` | `0.6190 / 0.5745 / 0.4970 / 0.6948` |
-| `head2_tenpai` 全体非立直 (`roc_auc` / `pr_auc` / `ece`) | `0.9429` / `0.6974` / `0.00446` | `0.9424` / `0.6952` / `0.00416` |
-| ↳ `meld0` (`roc_auc` / `pr_auc` / `ece`) | `0.9014` / `0.2935` / `0.00136` | `0.9003` / `0.2892` / `0.00131` |
-| ↳ `meld1` (`roc_auc` / `pr_auc` / `ece`) | `0.8596` / `0.6731` / `0.01602` | `0.8581` / `0.6699` / `0.01482` |
-| ↳ `meld2` (`roc_auc` / `pr_auc` / `ece`) | `0.8373` / `0.8272` / `0.01906` | `0.8360` / `0.8257` / `0.01771` |
-| ↳ `meld3+` (`roc_auc` / `pr_auc` / `ece`) | `0.9003` / `0.9677` / `0.01122` | `0.8996` / `0.9675` / `0.01138` |
+| `head1_shanten` per-class F1 (`sh0` / `sh1` / `sh2` / `sh3+`) | `0.6215` / `0.5756` / `0.4975` / `0.6962` | `0.6190` / `0.5745` / `0.4970` / `0.6948` |
+| `head2_tenpai` non-riichi (`roc_auc` / `pr_auc` / `ece`) | `0.9429` / `0.6974` / `0.00446` | `0.9424` / `0.6952` / `0.00416` |
+| `meld0` (`roc_auc` / `pr_auc` / `ece`) | `0.9014` / `0.2935` / `0.00136` | `0.9003` / `0.2892` / `0.00131` |
+| `meld1` (`roc_auc` / `pr_auc` / `ece`) | `0.8596` / `0.6731` / `0.01602` | `0.8581` / `0.6699` / `0.01482` |
+| `meld2` (`roc_auc` / `pr_auc` / `ece`) | `0.8373` / `0.8272` / `0.01906` | `0.8360` / `0.8257` / `0.01771` |
+| `meld3+` (`roc_auc` / `pr_auc` / `ece`) | `0.9003` / `0.9677` / `0.01122` | `0.8996` / `0.9675` / `0.01138` |
 | `head3_furiten` (`roc_auc` / `pr_auc` / `ece`) | `0.8248` / `0.1746` / `0.00666` | `0.8217` / `0.1691` / `0.00651` |
 | `head5_hand_waits` (`roc_auc` / `pr_auc` / `ece`) | `0.8348` / `0.1890` / `0.00043` | `0.8297` / `0.1806` / `0.00055` |
 | `head6_ron_waits` (`roc_auc` / `pr_auc` / `ece`) | `0.7571` / `0.1948` / `0.00080` | `0.7491` / `0.1858` / `0.00097` |
 | `head6_table_danger` (`roc_auc` / `pr_auc` / `logloss` / `ece`) | `0.9325` / `0.2140` / `0.06380` / `0.00054` | `0.9308` / `0.2059` / `0.06431` / `0.00056` |
 | `head7_han` (`acc` / `macro_f1`) | `0.5413` / `0.4173` | `0.5334` / `0.4028` |
-| ↳ `1-2han / 3han / 4-5han / 6+han` F1 | `0.6871 / 0.2990 / 0.4258 / 0.2571` | `0.6805 / 0.2882 / 0.4020 / 0.2404` |
+| `head7_han` per-tier F1 (`1-2` / `3` / `4-5` / `6+`) | `0.6871` / `0.2990` / `0.4258` / `0.2571` | `0.6805` / `0.2882` / `0.4020` / `0.2404` |
 | `head9_hand_hold` (`roc_auc` / `pr_auc` / `ece`) | `0.7597` / `0.5489` / `0.00078` | `0.7486` / `0.5264` / `0.00100` |
 
-### `head4_shape` 与 `head8_yaku` 分项（带自家手牌视角）
+### `head4_shape` and `head8_yaku` (Egocentric View)
 
-- 听牌型（Macro-ROC `0.7141`, Macro-PR `0.3239`, Macro-Best-F1 `0.3691`）：
+- Wait shapes (Macro-ROC `0.7141`, Macro-PR `0.3239`, Macro-Best-F1 `0.3691`):
   - `ryanmen`: ROC `0.6735`, PR `0.6348`, F1@0.5 `0.6180`, Best-F1 `0.6698`
   - `kanchan`: ROC `0.6405`, PR `0.3930`, F1@0.5 `0.0588`, Best-F1 `0.4694`
   - `penchan`: ROC `0.7058`, PR `0.1532`, F1@0.5 `0.0007`, Best-F1 `0.2155`
@@ -70,13 +72,13 @@
   - `tanki`: ROC `0.6926`, PR `0.2663`, F1@0.5 `0.0593`, Best-F1 `0.3053`
   - `chiitoi`: ROC `0.9145`, PR `0.3657`, F1@0.5 `0.2338`, Best-F1 `0.3924`
   - `multi_3plus`: ROC `0.6767`, PR `0.1004`, F1@0.5 `0.0000`, Best-F1 `0.1615`
-- 核心役种（Macro-ROC `0.9077`, Macro-PR `0.5842`, Macro-Best-F1 `0.5705`）：
+- Core yaku (Macro-ROC `0.9077`, Macro-PR `0.5842`, Macro-Best-F1 `0.5705`):
   - `riichi`: `1.0000` | `chinitsu`: `0.9884` | `honitsu`: `0.9796` | `yakuhai`: `0.9651`
   - `toitoi`: `0.9622` | `chanta_honrou`: `0.9562` | `chiitoi`: `0.9202` | `tanyao`: `0.9118`
   - `pinfu`: `0.8444` | `ipeikou_sanankou`: `0.8101` | `mangan_plus`: `0.7879` | `sanshoku_ittsu`: `0.7663`
 
-## 已知局限
+## Limitations
 
-- 仅覆盖四麻有赤宝牌东南战规则（天凤凤凰卓风格），未针对三麻、无赤或雀魂四麻等其他分布微调。
-- 门清早巡未立直且几乎无手切线索时，多面听与特定待牌受不完全信息限制，输出代表后验概率分布而非确定判读。
-- 在加载 `fp16` 权重时，`TileReaderV2Predictor.from_checkpoint` 会将权重先转回 `float32` 再按设备决定是否启用 `bf16` autocast，因此 CPU 环境下可直接加载运行。
+- Trained solely under four-player Tenhou Houou hanchan rules with akadora; three-player mahjong (sanma) and no-aka variants are out of distribution.
+- For early closed hands with minimal discard cues, mahjong's partial observability limits wait-shape identifiability, so outputs reflect calibrated posterior probabilities rather than deterministic predictions.
+- `TileReaderV2Predictor.from_checkpoint` promotes loaded `fp16` parameters to `float32` on CPU (or optional `bf16` autocast on CUDA) to guarantee numerical stability across hardware.
