@@ -77,6 +77,27 @@ Raw evaluation outputs are archived in [benchmarks/eval_final_ego.json](benchmar
   - `toitoi`: `0.9622` | `chanta_honrou`: `0.9562` | `chiitoi`: `0.9202` | `tanyao`: `0.9118`
   - `pinfu`: `0.8444` | `ipeikou_sanankou`: `0.8101` | `mangan_plus`: `0.7879` | `sanshoku_ittsu`: `0.7663`
 
+## Practical Deal-In & Calibration Diagnostics (`8,000`-Hand Subset)
+
+Measured on the first `8,000` hands (`1,125,156` non-riichi opponent steps; `76,982` riichi live-tile steps with >= 10 non-genbutsu live tiles):
+
+- **Riichi live-tile risk separation**: baseline blind live-tile deal-in rate is `8.47%`; the model's bottom-5 safest live tiles deal in `2.30%`, while its top-3 warning tiles deal in `17.41%` (`7.56x` ratio). The true wait appears inside top-5 / top-10 ranked live tiles in `59.17%` / `83.19%` of cases.
+- **Table-wide tenpai risk separation**: when at least one opponent holds a valid ron wait, bottom-5 vs. top-3 live-tile deal-in rates are `0.07%` vs. `21.13%`.
+- **Non-riichi tenpai precision & safe-band accuracy**: when `p_tenpai >= 0.50`, `72.91%` (`n = 71,359`) are genuinely tenpai; when `p_tenpai < 0.05`, `99.15%` (`n = 806,431`) are genuinely not tenpai.
+- **Shanten tolerance**: exact `0/1/2/3+` match is `58.97%` (`59.09%` on full `342,697` hands), and within-1-shanten accuracy is `96.74%`.
+
+## Quantitative Comparison vs. `v1` Baseline
+
+Compared against the `v1` checkpoint (`5.56M` params, 48k games × 3 epochs):
+
+| Metric | `v1` Baseline | `v2` (Egocentric) | Notes |
+|---|---:|---:|---|
+| `table_danger` ROC-AUC | `0.9088` | `0.9325` | `+0.0237` |
+| `table_danger` LogLoss / ECE | `0.07553` / `0.00109` | `0.06380` / `0.00054` | `-15.5%` LogLoss, `0.50x` ECE |
+| `tenpai` ROC-AUC (`meld3+` AUC) | `0.9393` (`0.8540`) | `0.9429` (`0.9003`) | `+0.0463` on 3+ melds |
+| `shape` Macro-F1@0.5 (`chiitoi` F1@0.5) | `0.1317` (`0.1476`) | `0.1625` (`0.2338`) | `+0.0862` on `chiitoi` |
+| `han` Macro-F1 (`3han` / `4-5han`) | `0.4003` (`0.1860` / `0.3372`) | `0.4173` (`0.2990` / `0.4258`) | Higher accuracy under exact labels |
+
 ## Limitations
 
 - Trained solely under four-player Tenhou Houou hanchan rules with akadora; three-player mahjong (sanma) and no-aka variants are out of distribution.
