@@ -2,7 +2,7 @@
 
 **English** | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
-Opponent hand-reading and deal-in risk model for four-player Riichi Mahjong (`27.06M` parameters, trained on `1,573,453` screened Tenhou Houou games from 2018–2026). Without peeking at opponents' private hands, it predicts shanten, tenpai, furiten, waits, yaku, han tier, and 34-tile deal-in probabilities across all three opponents in a single forward pass.
+Opponent hand-reading and deal-in risk model for four-player Riichi Mahjong (`27.06M` parameters, trained on `1,573,453` screened Tenhou Houou games from 2018–2026). Conditioned solely on public table events (and optionally the observer's own hand), it predicts shanten, tenpai, furiten, waits, yaku, han tier, and 34-tile deal-in probabilities across all three opponents in a single forward pass.
 
 ## Performance
 
@@ -14,7 +14,7 @@ Measured on `342,697` unseen Houou hands (`17,270,320` steps) and an `8,000`-han
 | Table-wide danger separation | **`93.3%`** (`93.1%` in public-only spectator mode) |
 | Riichi live-tile safety | Safest 5 live tiles **`2.3%`** vs. top-3 danger **`17.4%`** (`7.6x`) |
 | Riichi true-wait recall | Actual wait in top-5 danger **`59.2%`**, top-10 **`83.2%`** |
-| Non-riichi tenpai detection | **`94.3%`** ranking (`< 5%` safe band is **`99.2%`** non-tenpai) |
+| Non-riichi tenpai discrimination | **`94.3%`** (`99.2%` true-negative rate in the `< 5%` band) |
 | Shanten estimation | **`96.7%`** within 1 shanten (**`59.1%`** exact match) |
 | Yaku recognition | Chinitsu **`98.8%`** · Honitsu **`98.0%`** · Yakuhai **`96.5%`** · Toitoi **`96.2%`** · Chiitoi **`92.0%`** |
 | Inference speed | **`0.87s`** per full hanchan (~650 steps) on CPU |
